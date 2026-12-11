@@ -1,0 +1,12 @@
+{% load repair %}
+{% if visits %}
+<ul class="visit-list">
+  {% for visit in visits %}
+    <li><time class="visit-date" datetime="{{ visit.starts_at|date:'c' }}"><span>{{ visit.starts_at|date:"d" }}</span><small>{{ visit.starts_at|date:"M" }}</small></time>
+      <div><a href="{% url 'dispatch:detail' visit.pk %}">{{ visit|localized:"title" }}</a><span>{{ visit.starts_at|date:"H:i" }}–{{ visit.ends_at|date:"H:i" }} · {{ visit.district }}</span><small>{{ visit.technician.get_full_name|default:visit.technician.username }}</small></div>
+    </li>
+  {% endfor %}
+</ul>
+{% else %}
+  <p class="empty">{{ t.no_visits }}</p>
+{% endif %}

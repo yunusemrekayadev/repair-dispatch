@@ -1,0 +1,90 @@
+name: Verify Repair Dispatch
+
+on:
+  push:
+    branches: [main, dev, test]
+  pull_request:
+    branches: [main, dev, test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Python quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+
+  runtime:
+    name: Build, PostgreSQL and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Generate ephemeral settings
+        run: |
+          printf 'POSTGRES_PASSWORD=%s\nREPAIR_SECRET_KEY=%s\nREPAIR_DEMO_PASSWORD=%s\nREPAIR_DEMO=true\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 48)" "$(openssl rand -hex 24)" > .env
+      - run: docker compose up --build -d --wait
+      - run: docker compose run --rm migrate python manage.py makemigrations --check --dry-run
+      - run: docker compose run --rm migrate python manage.py seed_demo
+      - name: Test and enforce Python coverage
+        run: |
+          docker compose run --rm --no-deps --user root migrate sh -c 'pip install --no-cache-dir coverage==7.18.0 && coverage run manage.py test && coverage report'
+      - run: npm run test:e2e
+      - name: Export verified container image
+        run: docker image save repair-dispatch:local | gzip -1 > repair-dispatch-runtime.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: repair-dispatch-runtime
+          path: repair-dispatch-runtime.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Inspect services on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Remove the ephemeral CI database
+        if: always()
+        run: docker compose down --volumes
+
+  environment:
+    name: Record verified environment
+    if: github.event_name != 'pull_request' && contains(fromJSON('["main", "dev", "test"]'), github.ref_name)
+    needs: [quality, runtime]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ github.ref_name }}
+    steps:
+      - name: Record verified revision
+        env:
+          ENVIRONMENT_NAME: ${{ github.ref_name }}
+          REVISION: ${{ github.sha }}
+        run: |
+          printf '### %s\nVerified container and tests for `%s`.\n' "$ENVIRONMENT_NAME" "$REVISION" >> "$GITHUB_STEP_SUMMARY"

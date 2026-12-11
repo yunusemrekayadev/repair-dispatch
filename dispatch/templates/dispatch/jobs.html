@@ -1,0 +1,20 @@
+{% extends "dispatch/base.html" %}
+{% load repair %}
+{% block title %}{{ t.queue }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{% if request.repair_role == "technician" %}{{ t.my_queue }}{% else %}{{ t.queue }}{% endif %}</h1><p>{{ t.queue_copy }}</p></div>
+  {% if request.repair_role == "dispatcher" %}<a class="button primary" href="{% url 'dispatch:new' %}">{% include "dispatch/icons.html" with name="plus" %}{{ t.new_job }}</a>{% endif %}
+</div>
+<section class="card">
+  <form method="get" class="filters">
+    <label class="search">{% include "dispatch/icons.html" with name="search" %}<span class="sr-only">{{ t.search }}</span><input name="q" type="search" value="{{ search }}" maxlength="100" placeholder="{{ t.search_hint }}"></label>
+    <select name="stage" aria-label="{{ t.filter }}"><option value="">{{ t.all_stages }}</option>
+      {% for choice in stages %}<option value="{{ choice }}"{% if stage == choice %} selected{% endif %}>{{ t.stages|get_key:choice }}</option>{% endfor %}
+    </select>
+    <button class="button primary" type="submit">{{ t.search }}</button>
+  </form>
+  {% include "dispatch/job_table.html" %}
+  {% include "dispatch/pagination.html" %}
+</section>
+{% endblock %}

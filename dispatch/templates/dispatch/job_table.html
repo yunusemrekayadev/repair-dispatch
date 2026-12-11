@@ -1,0 +1,21 @@
+{% load repair %}
+{% if jobs %}
+<div class="table-wrap">
+  <table class="jobs-table">
+    <caption class="sr-only">{{ t.latest_orders }}</caption>
+    <thead><tr><th scope="col">{{ t.work_order }}</th><th scope="col" class="tech-column">{{ t.technician }}</th><th scope="col">{{ t.status }}</th></tr></thead>
+    <tbody>
+      {% for job in jobs %}
+        <tr>
+          <td><div class="job-cell"><span class="job-icon {{ job.appliance }}">{% include "dispatch/icons.html" with name="tool" %}</span>
+            <div><a href="{% url 'dispatch:detail' job.pk %}">{{ job|localized:"title" }}</a><small>{{ job.reference }} · {{ job.district }}{% if job.priority == "urgent" %}<span class="urgent"> · {{ t.priorities.urgent }}</span>{% endif %}</small></div></div></td>
+          <td class="tech-column">{% if job.technician %}{{ job.technician.get_full_name|default:job.technician.username }}{% else %}{{ t.unassigned }}{% endif %}</td>
+          <td><span class="pill {{ job.stage }}"><span></span>{{ t.stages|get_key:job.stage }}</span></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="empty">{{ t.no_jobs }}</p>
+{% endif %}

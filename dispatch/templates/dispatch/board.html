@@ -1,0 +1,32 @@
+{% extends "dispatch/base.html" %}
+{% load static repair %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{% if request.repair_role == "dispatcher" %}{{ t.board_title }}{% else %}{{ t.tech_title }}{% endif %}</h1><p>{% if request.repair_role == "dispatcher" %}{{ t.board_description }}{% else %}{{ t.tech_description }}{% endif %}</p></div>
+  {% if request.repair_role == "dispatcher" %}<a class="button primary" href="{% url 'dispatch:new' %}">{% include "dispatch/icons.html" with name="plus" %}{{ t.new_job }}</a>{% endif %}
+</div>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <h2 id="hero-title">{% if request.repair_role == "dispatcher" %}{{ t.hero_title }}{% else %}{{ t.tech_hero }}{% endif %}</h2>
+    <p>{% if request.repair_role == "dispatcher" %}{{ t.hero_copy }}{% else %}{{ t.tech_hero_copy }}{% endif %}</p>
+    <a class="button hero-action" href="{% url 'dispatch:jobs' %}">{{ t.view_queue }}{% include "dispatch/icons.html" with name="arrow" %}</a>
+  </div>
+  <div class="hero-photo"><img src="{% static 'dispatch/images/workshop.webp' %}" width="1280" height="853" fetchpriority="high" alt=""></div>
+</section>
+<div class="metrics{% if request.repair_role == 'technician' %} technician-metrics{% endif %}">
+  {% for icon, label, count, style in metrics %}
+    <article class="card metric"><div><h2>{{ t|get_key:label }}</h2><p>{{ count }}</p></div><span class="metric-icon {{ style }}">{% include "dispatch/icons.html" with name=icon %}</span></article>
+  {% endfor %}
+</div>
+<div class="board-grid">
+  <section class="card">
+    <div class="card-heading"><div><h2>{{ t.latest_orders }}</h2><p>{{ t.queue_copy }}</p></div><a class="text-link" href="{% url 'dispatch:jobs' %}">{{ t.view_queue }}{% include "dispatch/icons.html" with name="arrow" %}</a></div>
+    {% include "dispatch/job_table.html" %}
+  </section>
+  <section class="card">
+    <div class="card-heading"><div><h2>{{ t.upcoming }}</h2><p>{{ t.visits_copy }}</p></div><span class="square">{% include "dispatch/icons.html" with name="calendar" %}</span></div>
+    {% include "dispatch/visit_list.html" %}
+    <a class="text-link visit-link" href="{% url 'dispatch:visits' %}">{{ t.all_visits }}{% include "dispatch/icons.html" with name="arrow" %}</a>
+  </section>
+</div>
+{% endblock %}

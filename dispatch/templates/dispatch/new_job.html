@@ -1,0 +1,14 @@
+{% extends "dispatch/base.html" %}
+{% block title %}{{ t.new_job }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'dispatch:jobs' %}">{% include "dispatch/icons.html" with name="back" %}{{ t.back }}</a>
+<div class="page-heading"><div><h1>{{ t.new_job }}</h1><p>{{ t.create_copy }}</p></div></div>
+<section class="card form-card">
+  {% if form.errors %}<p class="alert" role="alert">{{ t.form_error }}</p>{% endif %}
+  <form method="post" class="entry-form intake-form">
+    {% csrf_token %}
+    {% include "dispatch/form_fields.html" %}
+    <button class="button primary" type="submit">{{ t.save_job }}{% include "dispatch/icons.html" with name="arrow" %}</button>
+  </form>
+</section>
+{% endblock %}

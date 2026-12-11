@@ -1,0 +1,9 @@
+{% extends "dispatch/base.html" %}
+{% block title %}{{ t.visits }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{{ t.visits }}</h1><p>{{ t.visits_copy }}</p></div></div>
+<section class="card full-visits">
+  {% include "dispatch/visit_list.html" %}
+  {% include "dispatch/pagination.html" %}
+</section>
+{% endblock %}

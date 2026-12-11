@@ -1,0 +1,28 @@
+{% extends "dispatch/base.html" %}
+{% load repair %}
+{% block title %}{{ t.sign_in }}{% endblock %}
+{% block content %}
+<section class="card login" aria-labelledby="login-title">
+  <div class="login-icon">{% include "dispatch/icons.html" with name="shield" %}</div>
+  <h1 id="login-title">{{ t.login_title }}</h1>
+  <p>{{ t.login_copy }}</p>
+  {% if problem %}<p class="alert" role="alert">{{ t|get_key:problem }}</p>{% endif %}
+  <form method="post" action="{% url 'dispatch:login' %}" class="entry-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label for="username">{{ t.username }}</label>
+    <input type="text" id="username" name="username" maxlength="150" autocomplete="username" required>
+    <label for="password">{{ t.password }}</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+    <button class="button primary" type="submit">{{ t.sign_in }}{% include "dispatch/icons.html" with name="arrow" %}</button>
+  </form>
+  {% if demo %}
+    <form class="demo-actions" method="post" action="{% url 'dispatch:demo_login' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <button type="submit" class="button secondary" name="role" value="dispatcher">{{ t.demo_dispatcher }}</button>
+      <button type="submit" class="button secondary" name="role" value="technician">{{ t.demo_technician }}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

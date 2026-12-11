@@ -1,0 +1,6 @@
+{% extends "dispatch/base.html" %}
+{% block title %}{{ t.not_found_title }}{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{{ t.not_found_title }}</h1></div>
+<a class="button secondary" href="{% url 'dispatch:board' %}">{{ t.board }}</a>
+{% endblock %}

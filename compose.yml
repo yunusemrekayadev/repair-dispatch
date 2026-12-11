@@ -1,0 +1,49 @@
+x-app: &runtime
+  image: repair-dispatch:local
+  build: .
+  environment:
+    PGHOST: db
+    PGDATABASE: repair
+    PGUSER: repair
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    REPAIR_SECRET_KEY: ${REPAIR_SECRET_KEY:?Set REPAIR_SECRET_KEY in .env}
+    REPAIR_DEMO: ${REPAIR_DEMO:-false}
+    REPAIR_DEMO_PASSWORD: ${REPAIR_DEMO_PASSWORD:-}
+    REPAIR_ALLOWED_HOSTS: ${REPAIR_ALLOWED_HOSTS:-127.0.0.1,localhost}
+    REPAIR_CSRF_ORIGINS: ${REPAIR_CSRF_ORIGINS:-}
+    REPAIR_SECURE_COOKIES: ${REPAIR_SECURE_COOKIES:-false}
+    REPAIR_TRUST_TLS_PROXY: ${REPAIR_TRUST_TLS_PROXY:-false}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: repair
+      POSTGRES_USER: repair
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - repair_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U repair -d repair"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *runtime
+    command: [python, manage.py, migrate, --noinput]
+    depends_on:
+      db: {condition: service_healthy}
+  app:
+    <<: *runtime
+    ports:
+      - "127.0.0.1:4193:8000"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz/', timeout=2).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 14
+
+volumes:
+  repair_data:

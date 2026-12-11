@@ -1,0 +1,6 @@
+{% extends "dispatch/base.html" %}
+{% block title %}{{ t.forbidden_title }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>{{ t.forbidden_title }}</h1><p>{{ t.access_denied }}</p></div></div>
+<a class="button secondary" href="{% url 'dispatch:board' %}">{{ t.board }}</a>
+{% endblock %}

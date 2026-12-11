@@ -1,0 +1,85 @@
+{% extends "dispatch/base.html" %}
+{% load repair %}
+{% block title %}{{ job.reference }} · {{ job|localized:"title" }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'dispatch:jobs' %}">{% include "dispatch/icons.html" with name="back" %}{{ t.back }}</a>
+<div class="page-heading detail-heading">
+  <div><p class="reference">{{ job.reference }} · {{ t.appliances|get_key:job.appliance }}</p><h1>{{ job|localized:"title" }}</h1><p>{% include "dispatch/icons.html" with name="place" %} {{ job.district }}</p></div>
+  <div class="detail-tags"><span class="pill {{ job.stage }}"><span></span>{{ t.stages|get_key:job.stage }}</span><span class="pill {{ job.priority }}"><span></span>{{ t.priorities|get_key:job.priority }}</span></div>
+</div>
+{% if problem %}<p class="alert" role="alert">{{ t|get_key:problem }}</p>{% endif %}
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card panel" aria-labelledby="overview-heading">
+      <div class="panel-title"><span class="square">{% include "dispatch/icons.html" with name="clipboard" %}</span><h2 id="overview-heading">{{ t.overview }}</h2></div>
+      <p class="reported">{{ job|localized:"description" }}</p>
+      <dl class="detail-data">
+        <div><dt>{{ t.customer }}</dt><dd>{{ job.customer }}</dd></div>
+        <div><dt>{{ t.address }}</dt><dd>{% if job.demo_key %}{{ t.demo_address }} · {{ job.district }}{% else %}{{ job.address }}{% endif %}</dd></div>
+        {% if job.contact %}<div><dt>{{ t.contact }}</dt><dd>{{ job.contact }}</dd></div>{% endif %}
+      </dl>
+    </section>
+    {% if part %}
+    <section class="card panel" aria-labelledby="parts-heading">
+      <div class="panel-title"><span class="square parts">{% include "dispatch/icons.html" with name="box" %}</span><h2 id="parts-heading">{{ t.parts_request }}</h2></div>
+      <dl class="detail-data">
+        <div><dt>{{ t.part_name }}</dt><dd>{{ part|localized:"name" }}</dd></div>
+        <div><dt>{{ t.quantity }}</dt><dd>{{ part.quantity }}</dd></div>
+        <div><dt>{{ t.requested_by }}</dt><dd>{{ part.requested_by.get_full_name|default:part.requested_by.username }}</dd></div>
+        {% if part.approved_at %}<div><dt>{{ t.approved_by }}</dt><dd>{{ part.approved_by.get_full_name|default:part.approved_by.username }}</dd></div>{% endif %}
+      </dl>
+    </section>
+    {% endif %}
+    <section class="card panel timeline" aria-labelledby="timeline-heading">
+      <div class="panel-title"><span class="square">{% include "dispatch/icons.html" with name="clock" %}</span><h2 id="timeline-heading">{{ t.timeline }}</h2></div>
+      {% if events %}
+        <ol>
+          {% for event in events %}
+            <li><span class="timeline-dot"></span><div>
+              <strong>{{ t.event_names|get_key:event.kind }}</strong>
+              <small>{{ event.actor.get_full_name|default:event.actor.username }} · <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d M · H:i" }}</time></small>
+              {% if event.note %}<p>{{ event|localized:"note" }}</p>{% endif %}
+            </div></li>
+          {% endfor %}
+        </ol>
+      {% else %}<p class="empty">{{ t.no_updates }}</p>{% endif %}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="card panel" aria-labelledby="visit-heading">
+      <div class="panel-title"><span class="square">{% include "dispatch/icons.html" with name="calendar" %}</span><h2 id="visit-heading">{{ t.service_visit }}</h2></div>
+      {% if job.starts_at %}
+        <div class="visit-summary">
+          <p><time datetime="{{ job.starts_at|date:'c' }}">{{ job.starts_at|date:"D d M · H:i" }}</time>–{{ job.ends_at|date:"H:i" }}</p>
+          <small>{{ job.technician.get_full_name|default:job.technician.username }} · {{ t.calendar_note }}</small>
+        </div>
+      {% else %}<p class="empty inline-empty">{{ t.no_visit }}</p>{% endif %}
+      {% if schedule_form %}
+        <form method="post" action="{% url 'dispatch:schedule' job.pk %}" class="entry-form" aria-label="{% if job.starts_at %}{{ t.reschedule }}{% else %}{{ t.schedule }}{% endif %}">
+          {% csrf_token %}
+          {% include "dispatch/form_fields.html" with form=schedule_form %}
+          <button class="button primary" type="submit">{% if job.starts_at %}{{ t.reschedule }}{% else %}{{ t.schedule }}{% endif %}</button>
+        </form>
+      {% endif %}
+    </section>
+    {% if moves %}
+      {% for action, form in moves %}
+        <section class="card panel" aria-labelledby="action-{{ action }}">
+          <div class="panel-title"><span class="square">{% include "dispatch/icons.html" with name="tool" %}</span><h2 id="action-{{ action }}">{{ t.move_labels|get_key:action }}</h2></div>
+          <p class="move-help">{{ t.move_help|get_key:action }}</p>
+          <form method="post" class="entry-form" action="{% url 'dispatch:move' job.pk action %}" aria-labelledby="action-{{ action }}">
+            {% csrf_token %}
+            {% include "dispatch/form_fields.html" %}
+            <button class="button primary" type="submit">{{ t.move_labels|get_key:action }}{% include "dispatch/icons.html" with name="arrow" %}</button>
+          </form>
+        </section>
+      {% endfor %}
+    {% elif not schedule_form %}
+      <section class="card panel">
+        <div class="panel-title"><span class="square">{% include "dispatch/icons.html" with name="check" %}</span><h2>{{ t.actions }}</h2></div>
+        <p class="move-help">{% if job.stage == "completed" %}{{ t.job_closed }}{% elif job.stage == "parts" %}{{ t.awaiting_dispatcher }}{% else %}{{ t.no_staff_actions }}{% endif %}</p>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
